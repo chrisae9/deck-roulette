@@ -46,13 +46,11 @@ const PinButton = ({
 	label,
 	disabled,
 	onClick,
-	onGamepadDirection,
 }: {
 	pinned: boolean
 	label: string
 	disabled: boolean
 	onClick: () => void
-	onGamepadDirection?: (event: GamepadEvent) => void
 }) => (
 	<DialogButton
 		data-pin-control
@@ -60,7 +58,6 @@ const PinButton = ({
 		aria-label={`${pinned ? "Unpin" : "Pin"} ${label}`}
 		disabled={disabled}
 		onClick={onClick}
-		onGamepadDirection={onGamepadDirection}
 		onOKActionDescription={pinned ? "Unpin" : "Pin"}
 		style={{
 			minWidth: "48px",
@@ -121,21 +118,30 @@ const ShortcutSettings = ({ store }: SettingsPageProps) => {
 	const rememberAdjacentFocus = (sourceIds: string[], sourceId: string) => {
 		pendingFocusSourceId.current = focusAfterItemRemoval(sourceIds, sourceId)
 	}
-	const focusLastPin = (event: GamepadEvent) => {
-		if (event.detail.button !== GamepadButton.DIR_UP) return
-		const lastPinId = pinnedSources[pinnedSources.length - 1]?.id
-		if (!lastPinId) return
+	const firstAvailableId = availableShortcuts[0]?.id
+	const lastPinId = pinnedSources[pinnedSources.length - 1]?.id
+	useEffect(() => {
+		if (!firstAvailableId || !lastPinId) return
+		const row = focusTargets.current.get(firstAvailableId)
+		if (!row) return
 
-		const button = focusTargets.current.get(lastPinId)
-			?.querySelector<HTMLButtonElement>("[data-pin-control]")
-		if (!button?.isConnected || button.disabled) return
+		// Steam's onGamepadDirection consumes every direction. Only intercept
+		// Up across the list boundary so Steam can navigate the other rows.
+		const focusLastPin = (event: Event) => {
+			if ((event as GamepadEvent).detail.button !== GamepadButton.DIR_UP) return
+			const button = focusTargets.current.get(lastPinId)
+				?.querySelector<HTMLButtonElement>("[data-pin-control]")
+			if (!button?.isConnected || button.disabled) return
 
-		button.focus()
-		if (button.ownerDocument.activeElement === button) {
-			event.preventDefault()
-			event.stopPropagation()
+			button.focus()
+			if (button.ownerDocument.activeElement === button) {
+				event.preventDefault()
+				event.stopPropagation()
+			}
 		}
-	}
+		row.addEventListener("vgp_ondirection", focusLastPin, true)
+		return () => row.removeEventListener("vgp_ondirection", focusLastPin, true)
+	}, [firstAvailableId, lastPinId])
 
 	useEffect(() => {
 		const sourceId = pendingFocusSourceId.current
@@ -252,7 +258,7 @@ const ShortcutSettings = ({ store }: SettingsPageProps) => {
 			</PanelSection>
 			<PanelSection title="Available">
 				{availableShortcuts.length > 0 ? (
-					availableShortcuts.map((source, index) => (
+					availableShortcuts.map((source) => (
 						<PanelSectionRow key={source.id}>
 							<div
 								ref={registerFocusTarget(source.id)}
@@ -263,7 +269,6 @@ const ShortcutSettings = ({ store }: SettingsPageProps) => {
 										label={source.label}
 										pinned={false}
 										disabled={!loaded}
-										onGamepadDirection={index === 0 ? focusLastPin : undefined}
 										onClick={() => {
 											rememberAdjacentFocus(
 												availableShortcuts.map(({ id }) => id),
