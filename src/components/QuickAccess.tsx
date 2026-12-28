@@ -26,9 +26,7 @@ import {
 	resolveOtherListsFocus,
 	SETTINGS_FOCUS_ID,
 } from "../quickAccessFocus"
-import { readSteamCollections } from "../steamCollections"
-import { navigateToRandomGame } from "../utils"
-import { launchInstalledGame } from "../yoloMode"
+import { rollGame } from "../rollGame"
 import { SettingsErrorRow } from "./SettingsErrorRow"
 import { SteamLibraryLoading } from "./SteamLibraryLoading"
 
@@ -53,6 +51,7 @@ let lastSelectedOtherSourceId: string | undefined
 let lastMainFocusId: string | undefined
 
 export const QuickAccess = ({ store }: QuickAccessProps) => {
+	const [, refreshLibrary] = useState(0)
 	const collectionStore = useSteamCollections()
 	const libraryReady = collectionStore !== undefined
 	const { settings, loaded, saving, error } = useSettingsStore(store)
@@ -144,17 +143,11 @@ export const QuickAccess = ({ store }: QuickAccessProps) => {
 		} else {
 			lastMainFocusId = source.id
 		}
-		const appId = navigateToRandomGame(source.appIds)
-		if (appId === undefined || !loaded || !settings.yoloMode) return
-
-		const currentCollections = readSteamCollections(window.collectionStore)
-		if (!currentCollections) return
-
-		const installedIds = new Set([
-			...currentCollections.localGamesCollection.visibleApps.map(({ appid }) => appid),
-			...(currentCollections.deckDesktopApps?.visibleApps ?? []).map(({ appid }) => appid),
-		])
-		launchInstalledGame(appId, installedIds)
+		const current = store.getSnapshot()
+		if (!rollGame(source.id, current.loaded ? current.settings : undefined)) {
+			// Show the updated lists or start retrying if Steam is still loading.
+			refreshLibrary((revision) => revision + 1)
+		}
 	}
 	const sourceLabel = ({ label, appIds }: RouletteSource) =>
 		settings.showGameCounts ? `${label} (${appIds.length})` : label
