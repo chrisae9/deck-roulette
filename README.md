@@ -32,6 +32,6 @@ pnpm build
 ## Third-party software
 
 DeckRoulette includes the Decky Loader API under the GNU LGPL 2.1 and
-icons from React Icons, Game-icons.net and Font Awesome. The repository's
-`THIRD_PARTY_NOTICES.md` lists credits and rebuild instructions. Installed
-copies include the notices, licenses and frontend source in `dist/licenses/`.
+icons from React Icons, Game-icons.net and Font Awesome. See
+[third-party notices](THIRD_PARTY_NOTICES.md) for credits and rebuild
+instructions. In the installed plugin, open `dist/THIRD_PARTY_NOTICES.md`.
