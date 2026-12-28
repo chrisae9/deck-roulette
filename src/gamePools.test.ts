@@ -8,7 +8,11 @@ import {
 	resolvePinnedSources,
 	selectableCollections,
 } from "./gamePools"
-import { SteamCollectionSnapshot, SteamCollectionsSnapshot } from "./steamCollections"
+import {
+	readSteamCollections,
+	SteamCollectionSnapshot,
+	SteamCollectionsSnapshot,
+} from "./steamCollections"
 
 const collection = (
 	id: string,
@@ -28,6 +32,54 @@ const collectionStore = (collections: SteamCollectionSnapshot[]): SteamCollectio
 		deckDesktopApps: collection("desktop-apps", "Desktop", [3]),
 		myGamesCollection: collection("my-games", "My Games", [1, 2, 3, 4]),
 	})
+
+describe("Steam collection snapshots", () => {
+	test("retries a throwing global getter without exposing partial data", () => {
+		const store = collectionStore([])
+		let ready = false
+		const host = {
+			get collectionStore() {
+				if (!ready) throw new Error("Not initialized")
+				return store
+			},
+		}
+
+		expect(readSteamCollections(host)).toBeUndefined()
+		ready = true
+		expect(readSteamCollections(host)).toEqual(store)
+	})
+
+	test.each([
+		{ displayName: undefined },
+		{ id: "" },
+		{ visibleApps: undefined },
+		{ visibleApps: [{}] },
+		{ visibleApps: [{ appid: 0 }] },
+	])("waits for incomplete collection data %j", (partial) => {
+		const item = collection("skip", "Skipped", [1])
+		const store = collectionStore([item])
+		Object.assign(item, partial)
+		expect(readSteamCollections({ collectionStore: store })).toBeUndefined()
+	})
+
+
+	test("waits for Steam's collection getters to become available", () => {
+		const store = collectionStore([])
+		let ready = false
+		const loadingStore = {
+			...store,
+			get userCollections() {
+				if (!ready) throw new Error("Library is loading")
+				return store.userCollections
+			},
+		}
+
+		expect(readSteamCollections({})).toBeUndefined()
+		expect(readSteamCollections({ collectionStore: loadingStore })).toBeUndefined()
+		ready = true
+		expect(readSteamCollections({ collectionStore: loadingStore })).toEqual(store)
+	})
+})
 
 describe("roulette game pools", () => {
 	test("resolves a renamed collection pin by stable ID", () => {

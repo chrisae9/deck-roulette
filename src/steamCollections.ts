@@ -14,27 +14,36 @@ export type SteamCollectionsSnapshot = {
 }
 
 const readCollection = (
-	collection: SteamCollection | undefined
+	collection: SteamCollectionSnapshot | undefined
 ): SteamCollectionSnapshot | undefined => {
 	if (!collection) return undefined
 
 	const { id, displayName, visibleApps } = collection
+	if (typeof id !== "string" || !id || typeof displayName !== "string") return undefined
 	if (!Array.isArray(visibleApps)) return undefined
+
+	const apps = []
+	for (const app of visibleApps) {
+		const appid = app?.appid
+		if (!Number.isSafeInteger(appid) || appid <= 0) return undefined
+		apps.push({ appid })
+	}
 
 	return {
 		id,
 		displayName,
-		visibleApps: visibleApps.map(({ appid }) => ({ appid })),
+		visibleApps: apps,
 	}
 }
 
 export const readSteamCollections = (
-	store?: CollectionStore
+	host: { collectionStore?: SteamCollectionsSnapshot } = window
 ): SteamCollectionsSnapshot | undefined => {
 	try {
+		// Both the global getter and individual collections can throw during startup.
+		const store = host.collectionStore
 		if (!store) return undefined
 
-		// Steam's getters can throw before the library finishes initializing.
 		const {
 			userCollections,
 			localGamesCollection,

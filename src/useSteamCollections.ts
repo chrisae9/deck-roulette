@@ -4,8 +4,7 @@ import { readSteamCollections } from "./steamCollections"
 
 export const useSteamCollections = () => {
 	const [, setRetry] = useState(0)
-	const steamWindow = window as Window & { collectionStore?: CollectionStore }
-	const collections = readSteamCollections(steamWindow.collectionStore)
+	const collections = readSteamCollections()
 	const ready = collections !== undefined
 
 	useEffect(() => {
