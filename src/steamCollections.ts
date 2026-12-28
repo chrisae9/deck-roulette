@@ -14,7 +14,7 @@ export type SteamCollectionsSnapshot = {
 }
 
 const readCollection = (
-	collection: SteamCollection | undefined
+	collection: SteamCollectionSnapshot | undefined
 ): SteamCollectionSnapshot | undefined => {
 	if (!collection) return undefined
 
@@ -29,7 +29,7 @@ const readCollection = (
 }
 
 export const readSteamCollections = (
-	store?: CollectionStore
+	store?: SteamCollectionsSnapshot
 ): SteamCollectionsSnapshot | undefined => {
 	try {
 		if (!store) return undefined

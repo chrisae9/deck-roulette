@@ -147,8 +147,7 @@ export const QuickAccess = ({ store }: QuickAccessProps) => {
 		const appId = navigateToRandomGame(source.appIds)
 		if (appId === undefined || !loaded || !settings.yoloMode) return
 
-		const steamWindow = window as Window & { collectionStore?: CollectionStore }
-		const currentCollections = readSteamCollections(steamWindow.collectionStore)
+		const currentCollections = readSteamCollections(window.collectionStore)
 		if (!currentCollections) return
 
 		const installedIds = new Set([

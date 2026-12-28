@@ -8,7 +8,11 @@ import {
 	resolvePinnedSources,
 	selectableCollections,
 } from "./gamePools"
-import { SteamCollectionSnapshot, SteamCollectionsSnapshot } from "./steamCollections"
+import {
+	readSteamCollections,
+	SteamCollectionSnapshot,
+	SteamCollectionsSnapshot,
+} from "./steamCollections"
 
 const collection = (
 	id: string,
@@ -28,6 +32,25 @@ const collectionStore = (collections: SteamCollectionSnapshot[]): SteamCollectio
 		deckDesktopApps: collection("desktop-apps", "Desktop", [3]),
 		myGamesCollection: collection("my-games", "My Games", [1, 2, 3, 4]),
 	})
+
+describe("Steam collection snapshots", () => {
+	test("waits for Steam's collection getters to become available", () => {
+		const store = collectionStore([])
+		let ready = false
+		const loadingStore = {
+			...store,
+			get userCollections() {
+				if (!ready) throw new Error("Library is loading")
+				return store.userCollections
+			},
+		}
+
+		expect(readSteamCollections(undefined)).toBeUndefined()
+		expect(readSteamCollections(loadingStore)).toBeUndefined()
+		ready = true
+		expect(readSteamCollections(loadingStore)).toEqual(store)
+	})
+})
 
 describe("roulette game pools", () => {
 	test("resolves a renamed collection pin by stable ID", () => {

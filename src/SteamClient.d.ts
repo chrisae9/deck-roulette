@@ -198,29 +198,3 @@ type SteamAppOverview = {
 	store_category: number[]
 	store_tag: number[]
 }
-
-type SteamCollection = {
-	AsDeletableCollection: () => null
-	AsDragDropCollection: () => null
-	AsEditableCollection: () => null
-	GetAppCountWithToolsFilter: (t: any) => any
-	allApps: SteamAppOverview[]
-	apps: Map<number, SteamAppOverview>
-	bAllowsDragAndDrop: boolean
-	bIsDeletable: boolean
-	bIsDynamic: boolean
-	bIsEditable: boolean
-	displayName: string
-	id: string
-	visibleApps: SteamAppOverview[]
-}
-
-type CollectionStore = {
-	userCollections: SteamCollection[]
-	GetUserCollectionsByName: (name: string) => SteamCollection[]
-	allAppsCollection: SteamCollection
-	allGamesCollection: SteamCollection
-	myGamesCollection: SteamCollection
-	deckDesktopApps: SteamCollection
-	localGamesCollection: SteamCollection
-}
