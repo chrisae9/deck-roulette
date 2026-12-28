@@ -9,7 +9,7 @@
 		"watch": "rollup -c -w",
 		"typecheck": "tsc --noEmit",
 		"test": "pnpm run typecheck && pnpm run test:frontend && pnpm run test:backend",
-		"test:frontend": "vitest run",
+		"test:frontend": "vitest run --dir src",
 		"test:backend": "python3 -m unittest discover -s tests -p 'test_*.py'"
 	},
 	"repository": {
